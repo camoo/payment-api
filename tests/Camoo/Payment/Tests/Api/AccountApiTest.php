@@ -74,4 +74,35 @@ use PHPUnit\Framework\TestCase;
         // Should throw ApiException due to missing 'account' data
         $api->get();
     }
+
+    public function testGetHandlesIntegerAndStringBalancesWithIso8601Date(): void
+    {
+        $mockClient = $this->createMock(Client::class);
+        $mockResponse = $this->createMock(ResponseInterface::class);
+
+        $mockClient->expects($this->once())
+            ->method('get')
+            ->with($this->equalTo(Endpoint::ACCOUNT))
+            ->willReturn($mockResponse);
+
+        $mockClient->expects($this->once())
+            ->method('handleRequestResponse')
+            ->with($this->equalTo($mockResponse))
+            ->willReturn([
+                'code' => 200,
+                'message' => 'success',
+                'account' => [
+                    'balance' => '1053840',
+                    'currency' => 'XAF',
+                    'date' => '2026-01-17T11:45:57+01:00',
+                ],
+            ]);
+
+        $api = new AccountApi($mockClient);
+        $result = $api->get();
+
+        $this->assertSame(1053840.0, $result->balance->amount);
+        $this->assertSame('XAF', $result->balance->currency->value);
+        $this->assertSame('2026-01-17 10:45:57', $result->viewedAt->format('Y-m-d H:i:s'));
+    }
 }

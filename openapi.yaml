@@ -75,6 +75,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CashOutResponse'
+        "201":
+          description: Cashout created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CashOutResponse'
         "400":
           description: Bad request (validation error)
           content:
@@ -286,9 +292,13 @@ components:
     CashOutResponse:
       type: object
       properties:
+        code:
+          type: integer
+          description: Numeric code representing the result
         cashOut:
           $ref: '#/components/schemas/Payment'
       example:
+        code: 201
         cashOut:
           id: "a123"
           amount:

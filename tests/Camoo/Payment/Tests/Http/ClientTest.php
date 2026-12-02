@@ -50,11 +50,15 @@ use PHPUnit\Framework\TestCase;
             ->with(
                 $this->equalTo('https://api.camoo.cm/v1/payment/cashout'),
                 $this->equalTo(['amount' => 1000]),
-                $this->arrayHasKey('X-Api-Key')
+                $this->callback(static function (array $headers): bool {
+                    return isset($headers['X-Api-Key'])
+                        && ($headers['Content-Type'] ?? null) === 'application/json'
+                        && ($headers['Accept'] ?? null) === 'application/json';
+                })
             )
             ->willReturn($mockResponse);
 
-        $mockResponse->method('getStatusCode')->willReturn(200);
+        $mockResponse->method('getStatusCode')->willReturn(201);
         $mockResponse->method('getJson')->willReturn(['cashOut' => ['id' => 123]]);
 
         $client = new Client('API_KEY', 'API_SECRET', $mockHttpClient);
@@ -74,6 +78,37 @@ use PHPUnit\Framework\TestCase;
 
         // Expect the returned array
         $this->assertSame(['foo' => 'bar'], $data);
+    }
+
+    public function testHandleRequestResponseAcceptsHttp201Created(): void
+    {
+        $mockResponse = $this->createMock(ResponseInterface::class);
+        $mockResponse->method('getStatusCode')->willReturn(201);
+        $mockResponse->method('getJson')->willReturn([
+            'code' => 201,
+            'message' => 'created',
+            'cashOut' => ['id' => 'tx-201'],
+        ]);
+
+        $client = new Client('API_KEY', 'API_SECRET');
+        $data = $client->handleRequestResponse($mockResponse);
+
+        $this->assertSame('tx-201', $data['cashOut']['id']);
+    }
+
+    public function testHandleRequestResponseThrowsApiExceptionOnInvalidJson(): void
+    {
+        $mockResponse = $this->createMock(ResponseInterface::class);
+        $mockResponse->method('getStatusCode')->willReturn(500);
+        $mockResponse->method('getJson')->willReturn(null);
+
+        $client = new Client('API_KEY', 'API_SECRET');
+
+        $this->expectException(ApiException::class);
+        $this->expectExceptionMessage('Invalid JSON response');
+        $this->expectExceptionCode(500);
+
+        $client->handleRequestResponse($mockResponse);
     }
 
     public function testHandleRequestResponseThrowsApiExceptionOnError(): void

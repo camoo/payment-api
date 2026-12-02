@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Camoo\Payment\Models;
 
 use Camoo\Payment\Enum\Currency;
+use Camoo\Payment\Exception\InvalidArgumentException;
 use Camoo\Payment\ValueObject\Money;
 use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
+use Exception;
 
 final class Account implements ModelInterface
 {
@@ -20,15 +22,32 @@ final class Account implements ModelInterface
     ) {
     }
 
-    /** @param array<string, mixed> $data */
+    /** @param array<string, mixed> $data
+     * @throws Exception
+     */
     public static function fromArray(array $data): self
     {
+        $account = $data['account'] ?? null;
+        if (!is_array($account)) {
+            throw new InvalidArgumentException('Missing required field "account" for Account creation.');
+        }
+
+        $balance = $account['balance'] ?? 0.0;
+        if (!is_numeric($balance)) {
+            throw new InvalidArgumentException('Field "balance" must be numeric.');
+        }
+
+        $date = $account['date'] ?? null;
+        if (!is_string($date) || trim($date) === '') {
+            throw new InvalidArgumentException('Missing required field "date" for Account creation.');
+        }
+
         return new self(
             new Money(
-                amount: $data['account']['balance'] ?? 0.0,
-                currency: Currency::from($data['account']['currency'] ?? 'XAF')
+                amount: (float)$balance,
+                currency: Currency::from((string)($account['currency'] ?? 'XAF'))
             ),
-            new DateTimeImmutable($data['account']['date'], new DateTimeZone(self::TIME_ZONE))
+            (new DateTimeImmutable($date))->setTimezone(new DateTimeZone(self::TIME_ZONE))
         );
     }
 

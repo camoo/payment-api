@@ -10,6 +10,8 @@ use Camoo\Payment\ValueObject\Money;
 use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
+use Exception;
+use Throwable;
 
 /**
  * Class Payment
@@ -33,6 +35,7 @@ final class Payment implements ModelInterface
         public readonly ?DateTimeInterface $notifiedAt = null,
         public readonly ?string $phoneNumber = null,
         public readonly ?string $country = null,
+        public readonly ?string $externalReference = null,
     ) {
     }
 
@@ -57,7 +60,7 @@ final class Payment implements ModelInterface
      *
      * @param array<string,mixed> $data
      *
-     * @throws InvalidArgumentException if required, fields are missing or invalid
+     * @throws Throwable if required, fields are missing or invalid
      */
     public static function fromArray(array $data): self
     {
@@ -119,10 +122,11 @@ final class Payment implements ModelInterface
             status: (string)$status,
             fees: ($fees = $get($data, ['fees'])) !== null ? (float)$fees : null,
             netAmount: ($net = $get($data, ['net_amount', 'netAmount'])) !== null ? (float)$net : null,
-            completedAt: $completedRaw !== null ? self::parseDateTime($completedRaw) : null,
-            notifiedAt: $notifiedRaw !== null ? self::parseDateTime($notifiedRaw) : null,
+            completedAt: $completedRaw !== null && $completedRaw !== '' ? self::parseDateTime($completedRaw) : null,
+            notifiedAt: $notifiedRaw !== null && $notifiedRaw !== '' ? self::parseDateTime($notifiedRaw) : null,
             phoneNumber: $get($data, ['phone_number', 'phoneNumber']),
-            country: $get($data, ['country'])
+            country: $get($data, ['country']),
+            externalReference: ($extRef = $get($data, ['external_reference', 'externalReference'])) !== null ? (string)$extRef : null,
         );
     }
 
@@ -145,10 +149,13 @@ final class Payment implements ModelInterface
             'notifiedAt' => $this->notifiedAt?->format(DateTimeInterface::ATOM),
             'phoneNumber' => $this->phoneNumber,
             'country' => $this->country,
+            'externalReference' => $this->externalReference,
         ];
     }
 
-    /** Helper method to parse date/time from either a numeric timestamp or a string. */
+    /** Helper method to parse date/time from either a numeric timestamp or a string.
+     * @throws Exception
+     */
     private static function parseDateTime(int|string $value): DateTimeInterface
     {
         $dateTime = is_numeric($value)
