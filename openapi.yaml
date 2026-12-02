@@ -273,6 +273,7 @@ paths:
         paymentStatus:
           '{$request.body#/notification_url}':
             get:
+              security: []
               summary: Payment status notification (signed)
               description: |
                 Camoo sends a signed HTTP GET request to the merchant's
@@ -615,21 +616,10 @@ components:
       required: true
       schema:
         type: string
-        enum:
-          - CREATED
-          - INITIALISED
-          - IN_PROGRESS
-          - CONFIRMED
-          - SUCCESS
-          - PENDING
-          - FAILED
-          - CANCELED
-          - ERRORED
-          - UNDERINVESTIGATION
         description: |
-          Current payment status. Please refer to the possible values above (case-sensitive).
-          ⚠️ **Case-insensitive**: merchants MUST treat this value as case-insensitive.
-        example: confirmed, CONFIRMED, Confirmed are equivalent.
+          Current payment status (**case-insensitive** — merchants MUST normalize, e.g. `strtoupper` or `strtolower`, so `confirmed`, `CONFIRMED`, and `Confirmed` are equivalent).
+          Canonical values: `CREATED`, `INITIALISED`, `IN_PROGRESS`, `CONFIRMED`, `SUCCESS`, `PENDING`, `FAILED`, `CANCELED`, `ERRORED`, `UNDERINVESTIGATION` (or `UNDER_INVESTIGATION`).
+        example: confirmed
 
     PaymentStatusTime:
       name: status_time
@@ -731,18 +721,10 @@ components:
           description: Provider or network label (e.g., MTN, ORANGE, stripe)
         status:
           type: string
-          description: Transaction status. Please refer to the possible values below case-sensitive.
-          enum:
-            - CREATED
-            - INITIALISED
-            - IN_PROGRESS
-            - CONFIRMED
-            - SUCCESS
-            - PENDING
-            - FAILED
-            - CANCELED
-            - ERRORED
-            - UNDERINVESTIGATION
+          description: |
+            Transaction status (**case-insensitive** — merchants SHOULD normalize before comparing).
+            Canonical values: `CREATED`, `INITIALISED`, `IN_PROGRESS`, `CONFIRMED`, `SUCCESS`, `PENDING`, `FAILED`, `CANCELED`, `ERRORED`, `UNDERINVESTIGATION` (or `UNDER_INVESTIGATION`).
+          example: PENDING
         fees:
           type: number
           format: float
