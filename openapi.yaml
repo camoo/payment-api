@@ -778,6 +778,7 @@ components:
           type: integer
           description: Numeric code representing the result
       example:
+        code: 201
         message: "created"
         cashOut:
           id: "934ca3f6-dad6-4503-ae36-c01ca3354183"
@@ -786,7 +787,6 @@ components:
           created_at: 1768646496
           network: "MTN"
           status: "PENDING"
-          code: 201
     VerifyResponse:
       type: object
       properties:

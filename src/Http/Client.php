@@ -10,6 +10,7 @@ use Camoo\Http\Curl\Domain\Response\ResponseInterface;
 use Camoo\Http\Curl\Infrastructure\Client as HttpClient;
 use Camoo\Payment\Enum\Endpoint;
 use Camoo\Payment\Exception\ApiException;
+use Throwable;
 
 /**
  * Class Client
@@ -23,6 +24,8 @@ class Client
     private const DEFAULT_API_VERSION = 'v1';
 
     private const HTTP_OK = 200;
+
+    private const HTTP_CREATED = 201;
 
     /**
      * Constructor
@@ -73,26 +76,38 @@ class Client
     public function post(Endpoint $endpoint, array $data): ResponseInterface
     {
         $uri = $this->buildUri($endpoint);
+        $headers = array_merge($this->getHeaders(), [
+            'Content-Type' => 'application/json',
+        ]);
 
-        return $this->getHttpClient()->post($uri, $data, $this->getHeaders());
+        return $this->getHttpClient()->post($uri, $data, $headers);
     }
 
     /**
-     * Handle the response from the /account endpoint (or similar).
+     * Handle the response from the API endpoints.
      *
      * @param ResponseInterface $response The raw HTTP response
      *
-     * @throws ApiException If the response status code != 200 or if JSON is invalid
+     * @throws ApiException If the response status code is not 2xx or if JSON is invalid
      *
      * @return array<string,mixed> The decoded JSON response
      */
     public function handleRequestResponse(ResponseInterface $response): array
     {
         $statusCode = $response->getStatusCode();
-        $body = $response->getJson(); // Typically returns decoded JSON as an array
 
-        if ($statusCode !== self::HTTP_OK) {
-            throw new ApiException($body['message'] ?? 'Unknown error', $statusCode);
+        try {
+            $body = $response->getJson();
+        } catch (Throwable $exception) {
+            throw new ApiException('Invalid JSON response: ' . $exception->getMessage(), $statusCode, $exception);
+        }
+
+        if (!is_array($body)) {
+            throw new ApiException('Invalid JSON response', $statusCode);
+        }
+
+        if (!in_array($statusCode, [self::HTTP_OK, self::HTTP_CREATED], true)) {
+            throw new ApiException((string)($body['message'] ?? 'Unknown error'), $statusCode);
         }
 
         return $body;
@@ -136,6 +151,7 @@ class Client
     private function getHeaders(): array
     {
         return [
+            'Accept' => 'application/json',
             'X-Api-Key' => $this->apiKey,
             'X-Api-Secret' => $this->apiSecret,
             'X-Api-Version' => $this->apiVersion ?? self::DEFAULT_API_VERSION,

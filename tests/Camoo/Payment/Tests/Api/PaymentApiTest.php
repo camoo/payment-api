@@ -111,11 +111,18 @@ use PHPUnit\Framework\TestCase;
             ->willReturn([
                 'verify' => [
                     'id' => 'c999',
+                    'external_reference' => 'ORD-999',
                     'amount' => 2500,
                     'currency' => 'XAF',
+                    'fees' => 75,
+                    'net_amount' => 2425,
                     'created_at' => time(),
                     'network' => 'ORANGE',
                     'status' => 'pending',
+                    'phone_number' => '237690000001',
+                    'country' => 'CM',
+                    'completed_at' => null,
+                    'notified_at' => '2026-01-02T23:14:03+01:00',
                 ],
 
             ]);
@@ -125,10 +132,17 @@ use PHPUnit\Framework\TestCase;
 
         $this->assertInstanceOf(Payment::class, $payment);
         $this->assertSame('c999', $payment->id);
+        $this->assertSame('ORD-999', $payment->externalReference);
         $this->assertSame(2500.0, $payment->amount->amount);
+        $this->assertSame(75.0, $payment->fees);
+        $this->assertSame(2425.0, $payment->netAmount);
         $this->assertSame('XAF', $payment->amount->currency->value);
         $this->assertSame('ORANGE', $payment->network);
         $this->assertSame('pending', $payment->status);
+        $this->assertSame('237690000001', $payment->phoneNumber);
+        $this->assertSame('CM', $payment->country);
+        $this->assertNull($payment->completedAt);
+        $this->assertSame('2026-01-02T22:14:03+00:00', $payment->notifiedAt?->format(\DateTimeInterface::ATOM));
     }
 
     public function testVerifyThrowsExceptionOnMissingVerifyData(): void
